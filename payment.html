@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Infinity Identity - Payment</title>
+    <style>
+        :root { --bg: #000000; --fg: #ffffff; }
+        html, body { width: 100%; height: 100%; margin: 0; padding: 0; background-color: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, sans-serif; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        .page-wrapper { width: 95vw; height: 95vh; border: 2px solid var(--fg); border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; background-image: linear-gradient(rgba(255, 255, 255, .01) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .01) 1px, transparent 1px); background-size: 20px 20px; }
+        .header-bar { display: flex; align-items: center; padding: 20px 25px; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(10px); border-bottom: 1px dashed rgba(255, 255, 255, 0.2); gap: 15px; z-index:100; }
+        .back-btn { cursor: pointer; display: flex; align-items: center; transition: transform 0.2s; }
+        .back-btn:active { transform: scale(0.9); }
+        .header-title { font-size: clamp(16px, 3vw, 20px); font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
+        
+        .content-area { flex: 1; overflow-y: auto; padding: 30px 20px; display: flex; flex-direction: column; align-items: center; }
+        .container{width:100%;max-width:400px;animation:fIn .4s;display:flex;flex-direction:column;gap:15px}
+        
+        .bill-summary { border: 1px dashed var(--fg); border-radius: 16px; padding: 25px; background: rgba(255, 255, 255, 0.03); margin-bottom: 15px; }
+        .bill-header { text-align: center; margin-bottom: 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.2); padding-bottom: 15px; }
+        .bill-header h2 { margin: 0; font-size: 16px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; }
+        .bill-header p { margin: 5px 0 0; font-size: 10px; opacity: 0.6; letter-spacing: 2px; }
+        
+        .bill-row { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 12px; line-height: 1.4; }
+        .bill-row .label { opacity: 0.6; font-weight: 700; text-transform: uppercase; width: 40%; }
+        .bill-row .value { font-weight: 900; text-align: right; width: 60%; word-break: break-word; }
+        .bill-total { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 15px; border-top: 1px dashed var(--fg); font-size: 16px; font-weight: 900; letter-spacing: 1px; color:#44ff44; }
+
+        .pay-item{padding:18px 15px;border:1px solid rgba(255,255,255,.2);border-radius:12px;display:flex;align-items:center;cursor:pointer;transition:.2s;background:rgba(0,0,0,0.5)}
+        .pay-item.active{border-color:var(--fg);background:rgba(255,255,255,.1)}
+        .p-icon{width:24px;height:24px;fill:var(--fg);margin-right:15px}
+        .p-text{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;flex:1}
+        .p-check{width:18px;height:18px;border:2px solid var(--fg);border-radius:50%;display:flex;justify-content:center;align-items:center}
+        .pay-item.active .p-check::after{content:'';width:10px;height:10px;background:var(--fg);border-radius:50%}
+        
+        .btn{width:100%;padding:18px;background:var(--fg);color:var(--bg);border:none;border-radius:12px;font-weight:900;text-transform:uppercase;letter-spacing:2px;cursor:pointer;transition:.2s;margin-top:10px;font-size:15px}
+        .btn:active{transform:scale(.95)}
+        @keyframes fIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+        @media(max-width: 768px) { .page-wrapper { width: 100vw; height: 100vh; border: none; border-radius: 0; } }
+    </style>
+</head>
+<body>
+    <div class="page-wrapper">
+        <div class="header-bar">
+            <div class="back-btn" onclick="window.history.back()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"/></svg>
+            </div>
+            <div class="header-title">Payment Node</div>
+        </div>
+
+        <div class="content-area">
+            <div class="container">
+                <div class="bill-summary">
+                    <div class="bill-header">
+                        <h2>Checkout Summary</h2>
+                        <p>INFINITY SECURE GATEWAY</p>
+                    </div>
+                    <div class="bill-row">
+                        <div class="label">Target Node</div>
+                        <div class="value" id="lblTarget">-</div>
+                    </div>
+                    <div class="bill-row">
+                        <div class="label">Service Type</div>
+                        <div class="value" id="lblType">-</div>
+                    </div>
+                    <div class="bill-row">
+                        <div class="label">Updates</div>
+                        <div class="value" id="lblNewValue">-</div>
+                    </div>
+                    <div class="bill-total">
+                        <div>PAYABLE</div>
+                        <div id="lblAmount">₹0</div>
+                    </div>
+                </div>
+
+                <div class="pay-item active" onclick="sel(this)">
+                    <svg class="p-icon" viewBox="0 0 24 24"><path d="M21,18V19A2,2 0 0,1 19,21H5C3.89,21 3,20.1 3,19V5A2,2 0 0,1 5,3H19A2,2 0 0,1 21,5V6H12C10.89,6 10,6.9 10,8V16A2,2 0 0,0 12,18M12,16H22V8H12M16,13.5A1.5,1.5 0 0,1 14.5,12A1.5,1.5 0 0,1 16,10.5A1.5,1.5 0 0,1 17.5,12A1.5,1.5 0 0,1 16,13.5Z"/></svg>
+                    <div class="p-text">UPI / DIGITAL WALLET</div>
+                    <div class="p-check"></div>
+                </div>
+                <div class="pay-item" onclick="sel(this)">
+                    <svg class="p-icon" viewBox="0 0 24 24"><path d="M20,8H4V6H20M20,18H4V12H20M20,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6C22,4.89 21.1,4 20,4Z"/></svg>
+                    <div class="p-text">CREDIT / DEBIT CARD</div>
+                    <div class="p-check"></div>
+                </div>
+
+                <button class="btn" id="payBtn" onclick="process()">CONFIRM & PAY</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="brain.js"></script>
+    <script>
+        let txList = [];
+        let discount = 0;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const data = localStorage.getItem('inf_pending_tx_list');
+            if (!data || JSON.parse(data).length === 0) {
+                alert("NO TRANSACTION", "No pending modifications found. Redirecting...");
+                setTimeout(() => {
+                    window.location.href = 'home.html';
+                }, 2000);
+                return;
+            }
+            
+            txList = JSON.parse(data);
+            discount = parseInt(localStorage.getItem('inf_combo_discount')) || 0;
+            
+            let total = txList.length * 10;
+            let finalAmt = total - discount;
+            
+            document.getElementById('lblTarget').innerText = txList[0].targetName;
+            document.getElementById('lblType').innerText = txList.length > 1 ? "Combo Update (" + txList.length + ")" : txList[0].editType;
+            
+            let details = txList.map(t => t.editType).join(', ');
+            document.getElementById('lblNewValue').innerText = details;
+            
+            document.getElementById('lblAmount').innerText = "₹" + finalAmt;
+            document.getElementById('payBtn').innerText = "PAY ₹" + finalAmt;
+        });
+
+        function sel(el) {
+            document.querySelectorAll('.pay-item').forEach(i => i.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        function process() {
+            if (txList.length === 0) return;
+
+            const b = document.getElementById('payBtn');
+            b.innerText = 'PROCESSING SECURELY...';
+            b.style.opacity = '0.5';
+            b.style.pointerEvents = 'none';
+
+            setTimeout(() => {
+                const s = brain.settings || {};
+                let c = s.citizens || [];
+                const index = txList[0].index;
+                
+                if (c[index]) {
+                    txList.forEach(tx => {
+                        if (tx.editType === "Name Correction") c[index].name = tx.newValue;
+                        if (tx.editType === "Address Update") c[index].address = tx.newValue;
+                        c[index].editReason = (c[index].editReason ? c[index].editReason + " | " : "") + tx.editType + ": " + tx.reason;
+                    });
+                    brain.saveSettings({citizens: c});
+                    
+                    const receipt = {
+                        name: c[index].name,
+                        id: c[index].id,
+                        items: txList,
+                        total: txList.length * 10,
+                        discount: discount,
+                        finalAmt: (txList.length * 10) - discount,
+                        date: new Date().toISOString()
+                    };
+                    localStorage.setItem('inf_last_receipt', JSON.stringify(receipt));
+                    localStorage.removeItem('inf_pending_tx_list');
+                    localStorage.removeItem('inf_combo_discount');
+                    localStorage.removeItem('inf_combo_profile_idx');
+                    localStorage.removeItem('inf_combo_profile_name');
+                    
+                    window.location.href = 'bill.html';
+                }
+            }, 1500);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Infinity Identity - Security Check</title>
+    <style>
+        :root{--bg:#000000;--fg:#ffffff}
+        html,body{width:100vw;min-height:100dvh;margin:0;padding:0;overflow:hidden;background-color:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center}
+        .corner{position:absolute;width:clamp(30px,8vw,80px);height:clamp(30px,8vw,80px);border:2px solid var(--fg);opacity:.15;pointer-events:none}
+        .corner-tl{top:40px;left:40px;border-right:none;border-bottom:none}
+        .corner-tr{top:40px;right:40px;border-left:none;border-bottom:none}
+        .corner-bl{bottom:40px;left:40px;border-right:none;border-top:none}
+        .corner-br{bottom:40px;right:40px;border-left:none;border-top:none}
+        .header{position:absolute;top:0;left:0;width:100%;padding:25px 30px;box-sizing:border-box;z-index:100}
+        .back-btn{cursor:pointer;opacity:.7;display:inline-flex;align-items:center;transition:opacity .2s,transform .2s;color:var(--fg)}
+        .back-btn:hover{opacity:1}
+        .back-btn:active{transform:scale(.9)}
+        .container{display:flex;flex-direction:column;align-items:center;justify-content:center;width:85%;max-width:400px;animation:fadeIn .6s ease-out;text-align:center;z-index:10;padding:40px 30px;border:1px solid rgba(255,255,255,.2);border-radius:16px;background:rgba(255,255,255,.02);backdrop-filter:blur(10px);box-sizing:border-box}
+        .icon-box{width:clamp(60px,15vw,80px);height:clamp(60px,15vw,80px);border:1px dashed var(--fg);border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:25px;animation:pulse 2s infinite alternate;background:rgba(255,255,255,.05)}
+        .icon-box svg{width:clamp(30px,8vw,40px);height:clamp(30px,8vw,40px);fill:currentColor}
+        h2{font-weight:900;margin:0 0 10px;font-size:clamp(18px,5vw,24px);letter-spacing:2px;text-transform:uppercase}
+        p{font-size:clamp(10px,3vw,12px);opacity:.6;margin:0 0 40px;line-height:1.6;letter-spacing:1px;text-transform:uppercase}
+        .btn-verify{width:100%;padding:16px;background:var(--fg);color:var(--bg);border:none;border-radius:12px;font-size:14px;font-weight:900;cursor:pointer;transition:transform .2s,opacity .2s;text-transform:uppercase;letter-spacing:2px}
+        .btn-verify:active{transform:scale(.95);opacity:.9}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
+        @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.2)}100%{box-shadow:0 0 0 15px rgba(255,255,255,0)}}
+        @media(max-width:768px){.corner{opacity:.05;border-width:1px}.corner-tl{top:20px;left:20px}.corner-tr{top:20px;right:20px}.corner-bl{bottom:20px;left:20px}.corner-br{bottom:20px;right:20px}}
+    </style>
+</head>
+<body>
+    <div class="corner corner-tl"></div><div class="corner corner-tr"></div>
+    <div class="corner corner-bl"></div><div class="corner corner-br"></div>
+    <div class="header">
+        <div class="back-btn" onclick="window.location.href='home.html'">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"/></svg>
+        </div>
+    </div>
+    <div class="container">
+        <div class="icon-box">
+            <svg viewBox="0 0 24 24"><path d="M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z"/></svg>
+        </div>
+        <h2>DEVICE LOGIN</h2>
+        <p>ENTER MASTER AUTHENTICATION FOR AMEER TO UNLOCK NODE SERVICES</p>
+        <button class="btn-verify" onclick="verifyOwner()">AUTHENTICATE</button>
+    </div>
+    <script src="brain.js"></script>
+    <script>
+        async function verifyOwner() {
+            let success = true;
+            if (brain && typeof brain.setupAuth === 'function') {
+                success = await brain.setupAuth();
+            }
+            
+            if (success) {
+                const target = localStorage.getItem('inf_target') || 'add.html';
+                localStorage.removeItem('inf_target');
+                window.location.replace(target);
+            } else {
+                window.alert('AUTHENTICATION FAILED\n\nIdentity verification failed for this node. Please try again.');
+            }
+        }
+    </script>
+</body>
+</html>

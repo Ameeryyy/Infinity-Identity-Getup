@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Infinity Getup - Dashboard</title>
+    <style>
+        :root { --bg: #000000; --fg: #ffffff; }
+        html, body { width: 100%; height: 100%; margin: 0; padding: 0; background-color: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, sans-serif; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        .page-wrapper { width: 95vw; height: 95vh; border: 2px solid var(--fg); border-radius: 20px; display: flex; overflow: hidden; box-sizing: border-box; background-image: linear-gradient(rgba(255,255,255,.01) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.01) 1px, transparent 1px); background-size: 20px 20px; }
+        .sidebar { width: 25%; max-width: 250px; border-right: 2px solid var(--fg); padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 15px; }
+        .sidebar-title { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; opacity: 0.6; }
+        .file-item { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; cursor: pointer; transition: all 0.2s; opacity: 0.7; }
+        .file-item:hover, .file-item.active { opacity: 1; background: rgba(255,255,255,.1); }
+        .file-item.active { border: 1px dashed var(--fg); }
+        .file-item svg { width: 18px; height: 18px; fill: currentColor; }
+        .file-item span { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+        .home-container { flex: 1; height: 100%; display: flex; flex-direction: column; position: relative; }
+        .header-bar { display: flex; align-items: center; justify-content: space-between; padding: 20px 25px; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 100; border-bottom: 1px dashed rgba(255,255,255,0.2); }
+        .header-title { font-size: clamp(16px, 3vw, 20px); font-weight: 900; letter-spacing: 3px; text-transform: uppercase; }
+        .profile-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--fg); color: var(--bg); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; cursor: pointer; transition: 0.2s; border: 2px solid var(--fg); }
+        .profile-icon:active { transform: scale(0.9); }
+        .content-area { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+        .content-area::-webkit-scrollbar { width: 4px; }
+        .content-area::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); }
+        .dashboard-section { display: none; animation: fadeIn 0.4s ease-out; flex-direction: column; gap: 15px; }
+        .dashboard-section.active { display: flex; }
+        .section-header { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; opacity: 0.6; margin-bottom: 5px; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 8px; }
+        
+        .card, .combo-item { background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.3); border-radius: 12px; padding: 18px; cursor: pointer; transition: all 0.3s; display: flex; justify-content: space-between; align-items: center; }
+        .card:hover, .combo-item:hover { background: rgba(255,255,255,0.1); border-style: solid; }
+        .combo-item.selected { border: 1px solid var(--fg); background: rgba(255,255,255,0.15); }
+        
+        .card-info h3 { margin: 0 0 5px 0; font-size: 15px; text-transform: uppercase; letter-spacing: 1px; }
+        .card-info p { margin: 0; font-size: 11px; opacity: 0.7; }
+        .price-tag { font-weight: 900; font-size: 16px; background: var(--fg); color: var(--bg); padding: 4px 10px; border-radius: 6px; }
+        .status-badge { font-size: 9px; font-weight: 700; padding: 3px 7px; border: 1px solid var(--fg); border-radius: 4px; text-transform: uppercase; letter-spacing: 1px; }
+        .status-danger { border-color: #ff4444; color: #ff4444; }
+        .status-success { border-color: #44ff44; color: #44ff44; }
+        .status-highlight { border-color: var(--fg); color: var(--bg); background: var(--fg); }
+        
+        .bottom-nav { display: flex; background: var(--bg); border-top: 1px dashed rgba(255,255,255,0.2); padding: 10px; justify-content: space-between; align-items: center; position: relative; z-index: 100; }
+        .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 5px; color: var(--fg); border: 1px solid transparent; border-radius: 8px; cursor: pointer; transition: 0.2s; opacity: 0.5; }
+        .nav-item span { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-top: 5px; text-align: center; }
+        .nav-item svg { width: 22px; height: 22px; fill: currentColor; }
+        .nav-item:hover { opacity: 0.8; }
+        .nav-item.active { opacity: 1; background: rgba(255,255,255,.1); border: 1px dashed var(--fg); }
+        
+        .center-add-btn-wrapper { width: 90px; flex-shrink: 0; display: flex; justify-content: center; position: relative; }
+        .center-add-btn { width: 65px; height: 65px; background: var(--fg); color: var(--bg); border-radius: 50%; display: flex; align-items: center; justify-content: center; position: absolute; top: -45px; border: 8px solid var(--bg); box-shadow: 0 4px 15px rgba(255,255,255,.15); text-decoration: none; transition: 0.2s; z-index: 10; }
+        .center-add-btn:active { transform: scale(0.92); }
+        .center-add-btn svg { width: 32px; height: 32px; fill: currentColor; }
+        
+        .session-carousel-wrapper { position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%); width: 220px; z-index: 90; display: flex; flex-direction: column; align-items: center; gap: 8px; animation: popIn .4s ease-out both; pointer-events: auto; }
+        .session-carousel { display: flex; width: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; }
+        .session-carousel::-webkit-scrollbar { display: none; }
+        .session-badge { flex: 0 0 100%; scroll-snap-align: center; background: rgba(255,255,255,.05); border: 1px dashed var(--fg); padding: 10px 15px; border-radius: 20px; display: flex; align-items: center; gap: 10px; backdrop-filter: blur(5px); box-sizing: border-box; cursor: pointer; transition: 0.3s; }
+        .session-badge.selected { border-color: #44ff44; background: rgba(68,255,68,.1); }
+        .session-badge.selected .session-label { color: #44ff44; font-weight: 900; }
+        .session-user-icon { width: 24px; height: 24px; border-radius: 50%; background: var(--fg); color: var(--bg); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 12px; }
+        .session-info { display: flex; flex-direction: column; text-align: left; }
+        .session-label { font-size: 8px; opacity: 0.6; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+        .session-username { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+        .carousel-indicators { display: flex; gap: 5px; }
+        .dot { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.3); transition: 0.3s; }
+        .dot.active { background: var(--fg); width: 12px; border-radius: 3px; }
+        
+        .btn-submit { width: 100%; padding: 16px; background: var(--fg); color: var(--bg); border: none; border-radius: 12px; font-weight: 900; font-size: 14px; text-transform: uppercase; letter-spacing: 2px; cursor: pointer; transition: 0.2s; }
+        .btn-submit:active { transform: scale(0.95); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes popIn { from { opacity: 0; transform: translateX(-50%) translateY(15px) scale(0.9); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }
+        @media(max-width: 768px) { .page-wrapper { width: 100vw; height: 100vh; border: none; border-radius: 0; } .sidebar { display: none; } .content-area { padding: 15px; } .bottom-nav { padding-bottom: 25px; } .session-carousel-wrapper { bottom: 105px; } }
+    </style>
+</head>
+<body>
+    <div class="page-wrapper">
+        <div class="sidebar">
+            <div class="sidebar-title">Infinity</div>
+            <div class="file-item active"><svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg><span>Dashboard</span></div>
+            <div class="file-item" onclick="alert('PROFILE', 'Opening Profile Details module...')"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></div>
+            <div class="file-item" onclick="window.location.href='settings.html'"><svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.33-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.81,11.67,4.81,12c0,0.33,0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.43-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.5c-1.93,0-3.5-1.57-3.5-3.5 c0-1.93,1.57-3.5,3.5-3.5s3.5,1.57,3.5,3.5C15.5,13.93,13.93,15.5,12,15.5z"/></svg><span>Settings</span></div>
+        </div>
+        <div class="home-container">
+            <div class="header-bar">
+                <div class="header-title">Identity Node</div>
+                <div class="profile-icon">A</div>
+            </div>
+            <div class="content-area">
+
+                <div id="sec-quick" class="dashboard-section active">
+                    
+                    <div class="section-header">Quick Edits</div>
+                    <div class="card" onclick="startSingleEdit('name_edit.html')">
+                        <div class="card-info"><h3>Name Correction</h3><p>Update official spelling or initial.</p></div>
+                        <div class="price-tag">₹10</div>
+                    </div>
+                    <div class="card" onclick="startSingleEdit('address_edit.html')">
+                        <div class="card-info"><h3>Address Update</h3><p>Change residential or permanent address.</p></div>
+                        <div class="price-tag">₹10</div>
+                    </div>
+                    <div class="card" onclick="startSingleEdit('dob_edit.html')">
+                        <div class="card-info"><h3>D.O.B Modification</h3><p>Requires valid birth certificate sync.</p></div>
+                        <div class="price-tag">₹10</div>
+                    </div>
+
+                    <div class="section-header" style="margin-top: 15px;">Node Initialization</div>
+                    <div class="card" onclick="window.location.href='name_registration.html'" style="border-color: var(--fg); background: rgba(255,255,255,0.08);">
+                        <div class="card-info">
+                            <h3>Full KYC Registration</h3>
+                            <p>Initialize a new identity node entirely.</p>
+                        </div>
+                        <div class="status-badge status-highlight">NEW</div>
+                    </div>
+                    <div class="card" onclick="window.location.href='name_registration.html'">
+                        <div class="card-info"><h3>Name Registration</h3><p>Update primary identity nomenclature.</p></div>
+                        <div class="price-tag">➔</div>
+                    </div>
+                    <div class="card" onclick="window.location.href='dob_registration.html'">
+                        <div class="card-info"><h3>D.O.B Registration</h3><p>Define temporal origin parameters.</p></div>
+                        <div class="price-tag">➔</div>
+                    </div>
+                    <div class="card" onclick="window.location.href='gender_registration.html'">
+                        <div class="card-info"><h3>Gender Registration</h3><p>Set biological and current gender.</p></div>
+                        <div class="price-tag">➔</div>
+                    </div>
+                    <div class="card" onclick="window.location.href='parents_registration.html'">
+                        <div class="card-info"><h3>Parents Registration</h3><p>Define primary family lineage.</p></div>
+                        <div class="price-tag">➔</div>
+                    </div>
+                    <div class="card" onclick="window.location.href='relation_registration.html'">
+                        <div class="card-info"><h3>Relation Registration</h3><p>Set blood group and marital status.</p></div>
+                        <div class="price-tag">➔</div>
+                    </div>
+                    <div class="card" onclick="window.location.href='grand_parents_registration.html'">
+                        <div class="card-info"><h3>Ancestral Registration</h3><p>Optional grandparents designation.</p></div>
+                        <div class="price-tag">➔</div>
+                    </div>
+                    <div class="card" onclick="window.location.href='contact_registration.html'">
+                        <div class="card-info"><h3>Contact Registration</h3><p>Bind primary communication nodes.</p></div>
+                        <div class="price-tag">➔</div>
+                    </div>
+                    <div class="card" onclick="window.location.href='other_contact_registration.html'">
+                        <div class="card-info"><h3>Secondary Contacts</h3><p>Set guardian and emergency nodes.</p></div>
+                        <div class="price-tag">➔</div>
+                    </div>
+                    <div class="card" onclick="window.location.href='location_registration.html'">
+                        <div class="card-info"><h3>Location Registration</h3><p>Define geospatial positioning.</p></div>
+                        <div class="price-tag">➔</div>
+                    </div>
+                </div>
+                
+                <div id="sec-combo" class="dashboard-section">
+                    <div class="section-header">Combo Node Selector</div>
+                    <div class="combo-item" onclick="toggleCombo('name_edit.html', this)">
+                        <div class="card-info"><h3>Name Correction</h3><p>Update official spelling or initial.</p></div>
+                        <div class="price-tag" style="background:#fff; color:#000;">₹10</div>
+                    </div>
+                    <div class="combo-item" onclick="toggleCombo('address_edit.html', this)">
+                        <div class="card-info"><h3>Address Update</h3><p>Change residential or permanent address.</p></div>
+                        <div class="price-tag" style="background:#fff; color:#000;">₹10</div>
+                    </div>
+                    <div class="combo-item" onclick="toggleCombo('dob_edit.html', this)">
+                        <div class="card-info"><h3>D.O.B Modification</h3><p>Requires valid birth certificate sync.</p></div>
+                        <div class="price-tag" style="background:#fff; color:#000;">₹10</div>
+                    </div>
+                    
+                    <div id="comboFooter" style="display:none; flex-direction:column; gap:12px; margin-top:10px; border:1px dashed var(--fg); padding:20px; border-radius:12px; background:rgba(255,255,255,0.05);">
+                        <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700; letter-spacing:1px;">
+                            <span style="opacity:0.6">TOTAL AMOUNT:</span><span id="comboTotal">₹0</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700; letter-spacing:1px; color:#ff4444;">
+                            <span style="opacity:0.6">COMBO DISCOUNT:</span><span id="comboDiscount">-₹0</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; font-size:18px; font-weight:900; color:#44ff44; border-top:1px solid rgba(255,255,255,0.2); padding-top:12px; margin-top:5px; letter-spacing:2px;">
+                            <span>FINAL AMOUNT:</span><span id="comboFinal">₹0</span>
+                        </div>
+                        <button class="btn-submit" onclick="proceedCombo()" style="margin-top:15px;">PROCEED TO SECURE NODE</button>
+                    </div>
+                </div>
+
+                <div id="sec-periodic" class="dashboard-section">
+                    <div class="section-header">2.5 Year Verification</div>
+                    <div class="card" style="border-color: #ff4444; border-style: solid;">
+                        <div class="card-info"><h3>Status: Pending</h3><p>Last verified: 2 years, 4 months ago.</p></div>
+                        <div class="status-badge status-danger">Action Required</div>
+                    </div>
+                </div>
+                
+                <div id="sec-social" class="dashboard-section">
+                    <div class="section-header">Social Sync</div>
+                    <div class="card"><div class="card-info"><h3>YouTube Node</h3><p>Status: Linked (1.2K Followers)</p></div><div class="status-badge status-success">Synced</div></div>
+                </div>
+            </div>
+            
+            <div class="session-carousel-wrapper">
+                <div class="session-carousel" id="sessionCarousel"></div>
+                <div class="carousel-indicators" id="carouselIndicators"></div>
+            </div>
+            
+            <div class="bottom-nav">
+                <div class="nav-item active" onclick="switchTab('quick', this)"><svg viewBox="0 0 24 24"><path d="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z"/></svg><span>Quick</span></div>
+                <div class="nav-item" onclick="switchTab('combo', this)"><svg viewBox="0 0 24 24"><path d="M21.41 11.58L12.41 2.58A2 2 0 0 0 11 2H4A2 2 0 0 0 2 4V11A2 2 0 0 0 2.59 12.42L11.59 21.42A2 2 0 0 0 13 22A2 2 0 0 0 14.41 21.41L21.41 14.41A2 2 0 0 0 22 13A2 2 0 0 0 21.41 11.58M13 20L4 11V4H11L20 13M6.5 5A1.5 1.5 0 1 1 5 6.5A1.5 1.5 0 0 1 6.5 5Z"/></svg><span>Combo</span></div>
+                
+                <div class="center-add-btn-wrapper"><a href="security.html" class="center-add-btn"><svg viewBox="0 0 24 24"><path d="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z"/></svg></a></div>
+                
+                <div class="nav-item" onclick="switchTab('periodic', this)"><svg viewBox="0 0 24 24"><path d="M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z"/></svg><span>Sync</span></div>
+                <div class="nav-item" onclick="switchTab('social', this)"><svg viewBox="0 0 24 24"><path d="M16 11C17.66 11 18.9 9.66 18.9 8S17.66 5 16 5C14.34 5 13.1 6.34 13.1 8S14.34 11 16 11M16 13C13.67 13 9 14.17 9 16.5V19H23V16.5C23 14.17 18.33 13 16 13M8 11C9.66 11 10.9 9.66 10.9 8S9.66 5 8 5C6.34 5 5.1 6.34 5.1 8S6.34 11 8 11M8 13C5.67 13 1 14.17 1 16.5V19H7V16.5C7 15.65 7.42 14.53 8 13Z"/></svg><span>Social</span></div>
+            </div>
+        </div>
+    </div>
+    <script src="brain.js"></script>
+    <script>
+        function switchTab(tabId, element) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+            document.querySelectorAll('.dashboard-section').forEach(el => el.classList.remove('active'));
+            document.getElementById('sec-' + tabId).classList.add('active');
+        }
+
+        function startSingleEdit(pageUrl) {
+            localStorage.setItem('inf_combo_queue', JSON.stringify([]));
+            localStorage.setItem('inf_pending_tx_list', JSON.stringify([]));
+            localStorage.setItem('inf_combo_discount', '0');
+            localStorage.setItem('inf_target', 'add.html');
+            localStorage.setItem('inf_final_edit', pageUrl);
+            window.location.href = 'security.html';
+        }
+
+        let comboSelection = [];
+        function toggleCombo(id, el) {
+            el.classList.toggle('selected');
+            if(comboSelection.includes(id)) {
+                comboSelection = comboSelection.filter(x => x !== id);
+            } else {
+                comboSelection.push(id);
+            }
+            updateComboUI();
+        }
+
+        function updateComboUI() {
+            const count = comboSelection.length;
+            const total = count * 10;
+            let discount = count === 2 ? 5 : (count === 3 ? 10 : 0);
+            const finalPrice = total - discount;
+
+            document.getElementById('comboTotal').innerText = '₹' + total;
+            document.getElementById('comboDiscount').innerText = '-₹' + discount;
+            document.getElementById('comboFinal').innerText = '₹' + finalPrice;
+            document.getElementById('comboFooter').style.display = count > 0 ? 'flex' : 'none';
+        }
+
+        function proceedCombo() {
+            if(comboSelection.length === 0) return;
+            const firstPage = comboSelection[0];
+            const queue = comboSelection.slice(1);
+            
+            const count = comboSelection.length;
+            let discount = count === 2 ? 5 : (count === 3 ? 10 : 0);
+            
+            localStorage.setItem('inf_combo_queue', JSON.stringify(queue));
+            localStorage.setItem('inf_pending_tx_list', JSON.stringify([]));
+            localStorage.setItem('inf_combo_discount', discount);
+            localStorage.removeItem('inf_combo_profile_idx');
+
+            localStorage.setItem('inf_target', 'add.html');
+            localStorage.setItem('inf_final_edit', firstPage);
+            window.location.href = 'security.html';
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const s = brain.settings || {};
+            const c = s.citizens || [];
+            const carousel = document.getElementById('sessionCarousel');
+            const indicators = document.getElementById('carouselIndicators');
+            let html = `<div class="session-badge" data-id="admin" onclick="window.location.href='member_list.html'"><div class="session-user-icon">A</div><div class="session-info"><div class="session-label">Master Node</div><div class="session-username">Ameer (Admin)</div></div></div>`;
+            let indHtml = `<div class="dot active"></div>`;
+            c.forEach(cit => {
+                const initial = cit.name.charAt(0).toUpperCase();
+                html += `<div class="session-badge" data-id="${cit.id}" onclick="window.location.href='member_list.html'"><div class="session-user-icon" style="background:transparent;border:1px solid var(--fg);color:var(--fg)">${initial}</div><div class="session-info"><div class="session-label">Temp Node</div><div class="session-username">${cit.name}</div></div></div>`;
+                indHtml += `<div class="dot"></div>`;
+            });
+            carousel.innerHTML = html;
+            indicators.innerHTML = indHtml;
+
+            let scrollTimeout, actionTimeout;
+            carousel.addEventListener('scroll', () => {
+                const index = Math.round(carousel.scrollLeft / carousel.offsetWidth);
+                document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === index));
+                clearTimeout(scrollTimeout); clearTimeout(actionTimeout);
+                document.querySelectorAll('.session-badge.selected').forEach(b => {
+                    b.classList.remove('selected');
+                    const lbl = b.querySelector('.session-label');
+                    if(lbl.dataset.orig) lbl.innerText = lbl.dataset.orig;
+                });
+                scrollTimeout = setTimeout(() => {
+                    if(index > 0) { 
+                        const activeBadge = document.querySelectorAll('.session-badge')[index];
+                        if(activeBadge) {
+                            activeBadge.classList.add('selected');
+                            const lbl = activeBadge.querySelector('.session-label');
+                            if(!lbl.dataset.orig) lbl.dataset.orig = lbl.innerText;
+                            lbl.innerText = 'SELECTED ✓';
+                            actionTimeout = setTimeout(() => {
+                                activeBadge.classList.remove('selected');
+                                lbl.innerText = lbl.dataset.orig;
+                                carousel.scrollTo({ left: 0, behavior: 'smooth' });
+                            }, 2500);
+                        }
+                    }
+                }, 400); 
+            });
+        });
+    </script>
+</body>
+</html>

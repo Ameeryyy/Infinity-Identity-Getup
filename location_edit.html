@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Infinity Getup - Location Edit</title>
+    <style>
+        :root{--bg:#000;--fg:#fff}html,body{width:100%;height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:system-ui;display:flex;justify-content:center;align-items:center}.page-wrapper{width:95vw;height:95vh;border:2px solid var(--fg);border-radius:20px;display:flex;flex-direction:column;background-image:linear-gradient(rgba(255,255,255,.01) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.01) 1px,transparent 1px);background-size:20px 20px}.header-bar{display:flex;align-items:center;padding:20px;background:rgba(0,0,0,.8);border-bottom:1px dashed rgba(255,255,255,.2);gap:15px}.back-btn{cursor:pointer}.header-title{font-weight:900;letter-spacing:3px;text-transform:uppercase}.content-area{flex:1;overflow-y:auto;padding:30px 20px;display:flex;flex-direction:column;align-items:center}.form-container{width:100%;max-width:400px;display:flex;flex-direction:column;gap:20px}.input-group{display:flex;flex-direction:column;gap:8px}label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:2px;opacity:.6}input,textarea{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.3);color:var(--fg);padding:16px;border-radius:12px;font-size:14px;box-sizing:border-box;outline:0;transition:.3s;letter-spacing:1px}input:focus,textarea:focus{border-color:var(--fg);background:rgba(255,255,255,.1)}textarea{height:100px;resize:none}.custom-select-wrapper{position:relative;width:100%;user-select:none}.custom-select-trigger{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.3);padding:16px;border-radius:12px;font-size:14px;font-weight:700;text-transform:uppercase;cursor:pointer;display:flex;justify-content:space-between}.custom-options{position:absolute;display:none;top:100%;left:0;right:0;background:#1a1a1a;border:1px solid rgba(255,255,255,.2);border-radius:12px;z-index:99;box-shadow:0 4px 15px rgba(0,0,0,.8)}.custom-options.open{display:block}.custom-option{padding:18px 16px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.05);display:flex;justify-content:space-between;align-items:center}.custom-option:hover{background:rgba(255,255,255,.1)}.option-text{display:flex;flex-direction:column;gap:4px}.opt-name{font-size:14px;font-weight:900;text-transform:uppercase}.opt-id{font-size:10px;opacity:.6}.radio-circle{width:18px;height:18px;border:2px solid rgba(255,255,255,.4);border-radius:50%;display:flex;align-items:center;justify-content:center}.custom-option.selected .radio-circle{border-color:var(--fg)}.custom-option.selected .radio-circle::after{content:'';width:10px;height:10px;background:var(--fg);border-radius:50%}.btn-submit{width:100%;padding:16px;background:var(--fg);color:var(--bg);border:none;border-radius:12px;font-weight:900;text-transform:uppercase;letter-spacing:2px;cursor:pointer;margin-top:10px}
+    </style>
+</head>
+<body>
+    <div class="page-wrapper">
+        <div class="header-bar">
+            <div class="back-btn" onclick="window.location.href='home.html'"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z"/></svg></div>
+            <div class="header-title">Location Edit</div>
+        </div>
+        <div class="content-area">
+            <div class="form-container">
+                <div class="input-group">
+                    <label>Select Profile</label>
+                    <div class="custom-select-wrapper" id="profileWrapper">
+                        <div class="custom-select-trigger" id="profileTrigger"><span>SELECT NODE</span><span>▼</span></div>
+                        <div class="custom-options" id="profileOptions"></div>
+                    </div>
+                </div>
+                <div class="input-group"><label>New Broad Location (Taluk/Place)</label><textarea id="newValue" placeholder="ENTER NEW REGION/PLACE"></textarea></div>
+                <div class="input-group"><label>Reason</label><textarea id="editReason" placeholder="REASON FOR CHANGE..."></textarea></div>
+                <button class="btn-submit" onclick="submitData()">SAVE & CONTINUE</button>
+            </div>
+        </div>
+    </div>
+    <script src="brain.js"></script>
+    <script>
+        let selectedProfileIndex = null; let selectedProfileName = null;
+        window.addEventListener('DOMContentLoaded', () => {
+            const citizens = (brain.settings || {}).citizens || [];
+            const optionsContainer = document.getElementById('profileOptions');
+            const trigger = document.getElementById('profileTrigger');
+            if (citizens.length === 0) return trigger.querySelector('span').innerText = "NO PROFILES AVAILABLE";
+            citizens.forEach((cit, index) => {
+                const opt = document.createElement('div'); opt.className = 'custom-option';
+                opt.innerHTML = `<div class="option-text"><div class="opt-name">${cit.name}</div><div class="opt-id">ID: ${cit.id}</div></div><div class="radio-circle"></div>`;
+                opt.onclick = () => {
+                    document.querySelectorAll('.custom-option').forEach(el => el.classList.remove('selected'));
+                    opt.classList.add('selected'); trigger.querySelector('span').innerText = cit.name;
+                    selectedProfileIndex = index; selectedProfileName = cit.name; optionsContainer.classList.remove('open');
+                };
+                optionsContainer.appendChild(opt);
+            });
+            const savedIdx = localStorage.getItem('inf_combo_profile_idx');
+            if (savedIdx !== null && citizens[savedIdx]) document.querySelectorAll('.custom-option')[savedIdx].click();
+            trigger.addEventListener('click', () => { if(citizens.length>0) optionsContainer.classList.toggle('open'); });
+            document.addEventListener('click', (e) => { if(!document.getElementById('profileWrapper').contains(e.target)) optionsContainer.classList.remove('open'); });
+        });
+        function submitData() {
+            const val = document.getElementById('newValue').value.trim(); const reason = document.getElementById('editReason').value.trim();
+            if (selectedProfileIndex === null || !val || !reason) return alert("REQUIRED FIELDS", "Please complete all fields.");
+            const txData = { index: selectedProfileIndex, targetName: selectedProfileName, editType: "Geospatial Location Update", newValue: val, reason: reason };
+            let txList = JSON.parse(localStorage.getItem('inf_pending_tx_list')) || []; txList.push(txData);
+            localStorage.setItem('inf_pending_tx_list', JSON.stringify(txList));
+            localStorage.setItem('inf_combo_profile_idx', selectedProfileIndex); localStorage.setItem('inf_combo_profile_name', selectedProfileName);
+            let queue = JSON.parse(localStorage.getItem('inf_combo_queue')) || [];
+            if (queue.length > 0) window.location.href = queue.shift(), localStorage.setItem('inf_combo_queue', JSON.stringify(queue));
+            else window.location.href = 'payment.html';
+        }
+    </script>
+</body>
+</html>
